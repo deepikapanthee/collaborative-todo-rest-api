@@ -1,0 +1,311 @@
+{
+  "info": {
+    "_postman_id": "7f1c2a4e-9b3d-4c6a-8e21-0a5d3f7b1c9d",
+    "name": "Collaborative To-Do List API",
+    "description": "Production-ready REST API collection for the collaborative To-Do List application.\n\nCovers all five functional endpoints:\n1. CREATE  — POST   /api/tasks\n2. READ ALL — GET    /api/tasks\n3. READ ONE — GET    /api/tasks/:id\n4. UPDATE  — PUT / PATCH /api/tasks/:id\n5. DELETE  — DELETE /api/tasks/:id\n\nSet `baseUrl` in the collection variables (default: http://localhost:3000).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "REPLACE_WITH_CREATED_TASK_ID",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. CREATE — POST /api/tasks (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Finish REST API assignment\",\n  \"description\": \"Design endpoints, validation and error handling\",\n  \"isCompleted\": false,\n  \"dueDate\": \"2026-12-20T00:00:00.000Z\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Returns **201 Created** with the newly created task object.\n\nValidation failures (missing/blank/oversized `title`, wrong types) return **400 Bad Request**."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Response contains id, title and timestamps', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('id');",
+              "  pm.expect(body).to.have.property('title');",
+              "  pm.expect(body).to.have.property('createdAt');",
+              "  pm.expect(body).to.have.property('updatedAt');",
+              "  pm.environment.set('taskId', body.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1b. CREATE — Missing title (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"This payload has no title and must be rejected\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Negative test: the API must respond **400 Bad Request** with a JSON error message."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Error body is a clean JSON envelope', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('error');",
+              "  pm.expect(body.error).to.have.property('status', 400);",
+              "  pm.expect(body.error).to.have.property('message');",
+              "  pm.expect(body.error.message).to.not.include('at ');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. READ ALL — GET /api/tasks (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Returns **200 OK** with a JSON array of all tasks currently stored in the database."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Body is an array of tasks', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.be.an('array');",
+              "  if (body.length > 0) pm.expect(body[0]).to.have.property('title');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2b. READ ALL (filtered) — GET /api/tasks?completed=true (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks?completed=true",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"],
+          "query": [
+            { "key": "completed", "value": "true", "description": "Only completed tasks. Use false for open tasks." }
+          ]
+        },
+        "description": "Demonstrates the optional query-parameter filtering requirement.\n\nTry `completed=false` to fetch only open items."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Every returned task is completed', () => {",
+              "  pm.response.json().forEach(t => pm.expect(t.isCompleted).to.be.true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. READ ONE — GET /api/tasks/:id (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "{{taskId}}"]
+        },
+        "description": "Extracts the target resource ID from the URL path parameter.\n\nReturns **200 OK** with the matching task, or **404 Not Found** with a JSON error when the ID does not exist."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Returned id matches the requested id', () => {",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('taskId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3b. READ ONE — Unknown id (404 Not Found)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/000000000000000000000000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "000000000000000000000000"]
+        },
+        "description": "Negative test: a syntactically valid but non-existent ID must return **404 Not Found** with a proper JSON error message."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('Returns a JSON error message', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.error.status).to.eql(404);",
+              "  pm.expect(body.error.message).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. UPDATE (full) — PUT /api/tasks/:id (200 OK)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Finish REST API assignment (updated via PUT)\",\n  \"description\": \"Full replacement payload\",\n  \"isCompleted\": true,\n  \"dueDate\": \"2026-12-22T00:00:00.000Z\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "{{taskId}}"]
+        },
+        "description": "Full replacement of the resource. Validates the incoming modifications before saving and returns **200 OK** with the fully updated object, or **404 Not Found** if the record does not exist."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Returned object reflects the update', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.isCompleted).to.be.true;",
+              "  pm.expect(body.title).to.include('PUT');",
+              "  pm.expect(body.updatedAt).to.not.eql(body.createdAt);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4b. UPDATE (partial) — PATCH /api/tasks/:id (200 OK)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isCompleted\": false\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "{{taskId}}"]
+        },
+        "description": "Partial update: only the supplied fields are modified; all other attributes are preserved."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Only the supplied field changed', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.isCompleted).to.be.false;",
+              "  pm.expect(body.title).to.include('PUT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. DELETE — DELETE /api/tasks/:id (204 No Content)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "{{taskId}}"]
+        },
+        "description": "Completely removes the specified task resource from the database using its unique path identifier.\n\nReturns **204 No Content** on success (200 OK is also acceptable) and **404 Not Found** when the resource is already gone."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

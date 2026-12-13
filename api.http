@@ -1,0 +1,66 @@
+### Collaborative To-Do List API — HTTP client file
+### Works with the VS Code "REST Client" extension and IntelliJ HTTP Client.
+### Default base URL: http://localhost:3000
+
+@baseUrl = http://localhost:3000
+# Set this after running the first CREATE request (or copy `id` from the response)
+@taskId = REPLACE_WITH_CREATED_TASK_ID
+
+### 1. CREATE — POST /api/tasks  (expect 201 Created)
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Finish REST API assignment",
+  "description": "Design endpoints, validation and error handling",
+  "isCompleted": false,
+  "dueDate": "2026-12-20T00:00:00.000Z"
+}
+
+### 1b. CREATE with missing title  (expect 400 Bad Request)
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{
+  "description": "no title here"
+}
+
+### 2. READ ALL — GET /api/tasks  (expect 200 OK)
+GET {{baseUrl}}/api/tasks
+
+### 2b. READ ALL with filter — GET /api/tasks?completed=true  (expect 200 OK)
+GET {{baseUrl}}/api/tasks?completed=true
+
+### 2c. READ ALL with filter — GET /api/tasks?completed=false  (expect 200 OK)
+GET {{baseUrl}}/api/tasks?completed=false
+
+### 3. READ ONE — GET /api/tasks/:id  (expect 200 OK)
+GET {{baseUrl}}/api/tasks/{{taskId}}
+
+### 3b. READ ONE unknown id  (expect 404 Not Found)
+GET {{baseUrl}}/api/tasks/000000000000000000000000
+
+### 4. UPDATE (full) — PUT /api/tasks/:id  (expect 200 OK)
+PUT {{baseUrl}}/api/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "title": "Finish REST API assignment (updated via PUT)",
+  "description": "Full replacement payload",
+  "isCompleted": true,
+  "dueDate": "2026-12-22T00:00:00.000Z"
+}
+
+### 4b. UPDATE (partial) — PATCH /api/tasks/:id  (expect 200 OK)
+PATCH {{baseUrl}}/api/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "isCompleted": false
+}
+
+### 5. DELETE — DELETE /api/tasks/:id  (expect 204 No Content)
+DELETE {{baseUrl}}/api/tasks/{{taskId}}
+
+### 6. Health check  (expect 200 OK)
+GET {{baseUrl}}/health

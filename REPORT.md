@@ -68,6 +68,11 @@ structure*):
 Because `app.js` exports a factory rather than a listening server, the same
 application object is reused by the integration tests without modification.
 
+![Screenshot 1 — Source code repository structure](docs/screenshots/01-project-structure.png)
+
+*Figure 1. Clean project folder containing the backend entry script, modular
+routing patterns, configuration and data schema code.*
+
 ### 2.2 Database schema and persistence
 
 The Task data model (`models/Task.js`) is defined with Mongoose and persisted
@@ -81,6 +86,11 @@ in MongoDB (see *Screenshot 2: Task schema source code*):
 | `isCompleted` | Boolean | Defaults to `false` |
 | `dueDate` | Date | Optional ISO-8601 timestamp |
 | `createdAt` / `updatedAt` | Timestamp | Automatic system timestamps via `timestamps: true` |
+
+![Screenshot 2 — Task data model](docs/screenshots/02-task-schema.png)
+
+*Figure 2. Task data model source code showing the required, trimmed,
+100-character title rule and the automatic system timestamps.*
 
 A compound index on `{ isCompleted: 1, createdAt: -1 }` supports the common
 "list open tasks" query. Connection settings live in `config/db.js`; the URI is
@@ -135,6 +145,12 @@ produces a clean `404` instead of a Mongoose cast error.
 - **Graceful shutdown.** `SIGINT`/`SIGTERM` close the HTTP server and the
   MongoDB connection cleanly.
 
+![Screenshot 3 — Global error catcher and live database-drop response](docs/screenshots/03-global-error-handler.png)
+
+*Figure 3. Global error-handling middleware (left) and a live database-drop
+test (right): the raw `MongoServerSelectionError` stays in the server log
+while the client receives only a clean `500 Internal Server Error` JSON body.*
+
 ### 2.5 API client collection
 
 `postman/Collaborative-ToDo-List-API.postman_collection.json` contains
@@ -162,12 +178,16 @@ missing/oversized titles, malformed JSON, read-all, `completed` filtering,
 read-one `200`/`404`, PUT replacement, PATCH partial update, DELETE `204` and
 repeat-delete `404`, and the unknown-route fallback.
 
+![Screenshot 4 — Automated integration test results](docs/screenshots/04-test-results.png)
+
+*Figure 4. Integration test suite output: 16 of 16 tests passing.*
+
 ### 3.2 Live endpoint walkthrough
 
 The API was started against a local MongoDB
 (`[db] MongoDB connected: 127.0.0.1/todo_api`) and exercised with `curl`
-(see *Screenshot 4: POST returning 201*, *Screenshot 5: GET returning 200*,
-*Screenshot 6: 404 Not Found*):
+(see *Screenshot 5: POST returning 201*, *Screenshot 6: GET returning 200*,
+*Screenshot 7: 404 Not Found*):
 
 | Request | Response status | Observed behaviour |
 | --- | --- | --- |
@@ -189,10 +209,26 @@ The API was started against a local MongoDB
 Persistence was confirmed by restarting the server and re-reading the created
 records, and by inspecting the `tasks` collection directly with `mongosh`.
 
-> **Note for submission:** replace the *Screenshot 1–6* placeholders above
-> with images captured during the 3–5 minute operational walkthrough video
-> (source code, terminal output and live `curl`/Postman responses), and add
-> the video link here.
+![Screenshot 5 — CREATE returns 201 Created](docs/screenshots/05-create-201.png)
+
+*Figure 5. CREATE (`POST /api/tasks`) returns `201 Created` with the newly
+created task object; an invalid payload returns `400 Bad Request` with a clean
+JSON validation message.*
+
+![Screenshot 6 — READ ALL returns 200 OK with query filtering](docs/screenshots/06-read-200.png)
+
+*Figure 6. READ ALL (`GET /api/tasks?completed=true`) returns `200 OK` with
+the filtered JSON array.*
+
+![Screenshot 7 — READ ONE returns 404 Not Found](docs/screenshots/07-not-found-404.png)
+
+*Figure 7. READ ONE (`GET /api/tasks/:id`) returns `404 Not Found` with a
+proper JSON error message when the id does not exist.*
+
+> **Note for submission:** all figures above were captured from the live
+> application. During the 3–5 minute operational walkthrough video, repeat
+> these steps on screen (start the server, run each request in Postman/curl)
+> and add the video link here before submitting.
 
 ---
 

@@ -22,9 +22,9 @@ Modern web applications are built around client–server architectures in which
 the server exposes a well-defined application programming interface (API) that
 clients consume. This project designs and implements a complete,
 production-ready **REST API collection** for a collaborative To-Do List
-application. The collection covers server-side architecture, HTTP method
-routing, request and response validation, status-code signalling, and database
-persistence (Panthee, 2026).
+application, covering server-side architecture, HTTP method routing, request
+and response validation, status-code signalling, and database persistence
+(Panthee, 2026).
 
 Representational State Transfer (REST) is an architectural style in which
 resources are addressed with uniform identifiers and manipulated through a
@@ -40,10 +40,10 @@ n.d.). The report describes the implementation, presents the results of an
 integration test suite and a live endpoint walkthrough, and concludes with an
 evaluation of the delivered artefacts.
 
-> **Deliverables in this repository:** source code (`server.js`, `app.js`,
-> modular `routes/`, `controllers/`, `models/`, `middleware/` and `config/`),
-> a Postman collection plus `api.http` file, the database setup proof
-> (`docs/DATABASE_SETUP.md`), an automated test suite, and this report.
+> **Deliverables:** source code (`server.js`, `app.js`, modular `routes/`,
+> `controllers/`, `models/`, `middleware/`, `config/`), a Postman collection
+> plus `api.http` file, database setup proof (`docs/DATABASE_SETUP.md`), an
+> automated test suite, and this report.
 
 ---
 
@@ -137,13 +137,11 @@ produces a clean `404` instead of a Mongoose cast error.
   after every route. It translates malformed JSON (`400`), oversized payloads
   (`413`), Mongoose validation errors (`400`) and cast errors (`404`); any
   other runtime failure — including a database drop — is logged server-side
-  and returned to the client as a clean
-  `500 Internal Server Error` JSON body with **no stack trace leaked**
-  (see *Screenshot 3: 500 error response*).
-- **Async safety.** Every controller is wrapped with `asyncHandler()` so a
-  rejected promise reaches the global catcher instead of hanging the request.
-- **Graceful shutdown.** `SIGINT`/`SIGTERM` close the HTTP server and the
-  MongoDB connection cleanly.
+  and returned as a clean `500 Internal Server Error` JSON body with **no
+  stack trace leaked** (see *Screenshot 3: 500 error response*).
+- **Async safety & shutdown.** Every controller is wrapped with
+  `asyncHandler()` so rejected promises reach the global catcher, and
+  `SIGINT`/`SIGTERM` close the HTTP server and database connection cleanly.
 
 ![Screenshot 3 — Global error catcher and live database-drop response](docs/screenshots/03-global-error-handler.png)
 
@@ -153,9 +151,9 @@ while the client receives only a clean `500 Internal Server Error` JSON body.*
 
 ### 2.5 API client collection
 
-`postman/Collaborative-ToDo-List-API.postman_collection.json` contains
-pre-configured requests with automated tests for all five endpoints, plus
-negative cases (missing title, unknown id). `api.http` provides the same
+`postman/Collaborative-ToDo-List-API.postman_collection.json` holds
+pre-configured requests with automated tests for all five endpoints plus
+negative cases (missing title, unknown id); `api.http` provides the same
 requests for the VS Code REST Client and IntelliJ HTTP Client.
 
 ---
@@ -194,41 +192,30 @@ The API was started against a local MongoDB
 | `POST /api/tasks` with valid payload | `201` | Task returned with `id`, `createdAt`, `updatedAt` |
 | `POST /api/tasks` without `title` | `400` | Clean JSON validation error |
 | `POST /api/tasks` with 120-character title | `400` | Length rule enforced |
-| `POST` malformed JSON | `400` | `Invalid JSON in request body.` |
 | `GET /api/tasks` | `200` | Array of stored tasks |
 | `GET /api/tasks?completed=true` | `200` | Only completed tasks returned |
 | `GET /api/tasks/:id` (existing) | `200` | Matching task object |
 | `GET /api/tasks/:id` (unknown/malformed) | `404` | JSON error message |
 | `PUT /api/tasks/:id` | `200` | Fully updated object; omitted fields reset |
-| `PUT` without `title` | `400` | Validation enforced |
 | `PATCH /api/tasks/:id` | `200` | Only supplied fields changed |
 | `DELETE /api/tasks/:id` | `204` | Record removed from MongoDB |
-| `DELETE` again | `404` | Resource already gone |
-| Unknown route | `404` | JSON fallback error |
 
 Persistence was confirmed by restarting the server and re-reading the created
 records, and by inspecting the `tasks` collection directly with `mongosh`.
 
-![Screenshot 5 — CREATE returns 201 Created](docs/screenshots/05-create-201.png)
-
-*Figure 5. CREATE (`POST /api/tasks`) returns `201 Created` with the newly
-created task object; an invalid payload returns `400 Bad Request` with a clean
-JSON validation message.*
-
-![Screenshot 6 — READ ALL returns 200 OK with query filtering](docs/screenshots/06-read-200.png)
-
-*Figure 6. READ ALL (`GET /api/tasks?completed=true`) returns `200 OK` with
-the filtered JSON array.*
-
-![Screenshot 7 — READ ONE returns 404 Not Found](docs/screenshots/07-not-found-404.png)
-
-*Figure 7. READ ONE (`GET /api/tasks/:id`) returns `404 Not Found` with a
-proper JSON error message when the id does not exist.*
-
-> **Note for submission:** all figures above were captured from the live
-> application. During the 3–5 minute operational walkthrough video, repeat
-> these steps on screen (start the server, run each request in Postman/curl)
-> and add the video link here before submitting.
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/05-create-201.png" width="100%"><br>
+<em>Figure 5. CREATE (POST /api/tasks) returns 201 Created with the new task
+object; an invalid payload returns 400 Bad Request.</em></td>
+<td width="33%"><img src="docs/screenshots/06-read-200.png" width="100%"><br>
+<em>Figure 6. READ ALL (GET /api/tasks?completed=true) returns 200 OK with
+the filtered JSON array.</em></td>
+<td width="33%"><img src="docs/screenshots/07-not-found-404.png" width="100%"><br>
+<em>Figure 7. READ ONE (GET /api/tasks/:id) returns 404 Not Found with a
+proper JSON error message.</em></td>
+</tr>
+</table>
 
 ---
 
@@ -242,8 +229,8 @@ query-parameter filtering), `204 No Content` on delete, `400 Bad Request` for
 validation failures and `404 Not Found` for missing resources. A layered
 architecture with central middleware, a global error catcher that never leaks
 stack traces, and MongoDB persistence through Mongoose satisfy the
-architectural requirements. The 16 passing integration tests, the Postman and
-`api.http` collections, and the database setup documentation provide
+architectural requirements, and the 16 passing integration tests, the Postman
+and `api.http` collections, and the database setup documentation provide
 reproducible evidence of a working system.
 
 Possible extensions include authentication and per-user task ownership
